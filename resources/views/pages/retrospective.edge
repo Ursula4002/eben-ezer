@@ -1,0 +1,334 @@
+@layouts.marketing()
+  <main class="retrospective-page">
+    <a class="retro-back" href="/#calendrier">← Retour au calendrier</a>
+    <h1 class="retro-heading">Les lumières de l’année</h1>
+    @if(testimonyCount)
+      <div class="book-sound-row">
+        <button class="sound-toggle" type="button" data-sound-toggle aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-1a4 4 0 0 1 0 6m2-9a7 7 0 0 1 0 12" /></svg>
+          <span data-sound-label>Son activé</span>
+        </button>
+      </div>
+      <div class="book-object" data-book tabindex="0" aria-label="Livre des témoignages. Utilisez les flèches gauche et droite pour tourner les pages.">
+        <div class="book-spread" data-spread aria-live="polite">
+          <article class="book-page book-page--left" data-left></article>
+          <article class="book-page book-page--right" data-right></article>
+          <div class="book-leaf" data-leaf aria-hidden="true" hidden>
+            <div class="book-leaf__front" data-leaf-front></div>
+            <div class="book-leaf__back" data-leaf-back></div>
+          </div>
+          <div class="book-turn-shadow" data-turn-shadow aria-hidden="true" hidden></div>
+        </div>
+      </div>
+      <audio data-page-sound src="/assets/page-turn.wav" preload="auto"></audio>
+      <nav class="book-controls" aria-label="Navigation des témoignages">
+        <button type="button" data-previous disabled>Précédent</button>
+        <div class="book-control-center">
+          <span class="book-pages-progress" data-pages-progress hidden></span>
+          <span class="book-testimony-progress" data-testimony-progress hidden></span>
+        </div>
+        <button type="button" data-next>Suivant</button>
+      </nav>
+      <div class="testimony-sources" hidden>
+        @each(entry in entries)
+          <template data-testimony-source data-day="{{ entry.testimony.calendarDay }}" data-author="{{ entry.testimony.authorName }}" data-position="{{ entry.position }}">
+            <div data-source-content>{{ entry.testimony.content }}</div>
+          </template>
+        @endeach
+      </div>
+      <div class="book-copy-measure" data-copy-measure aria-hidden="true"></div>
+      <script>
+        const book = document.querySelector('[data-book]')
+        const leftPage = document.querySelector('[data-left]')
+        const rightPage = document.querySelector('[data-right]')
+        const leaf = document.querySelector('[data-leaf]')
+        const sound = document.querySelector('[data-page-sound]')
+        const soundToggle = document.querySelector('[data-sound-toggle]')
+        const soundLabel = document.querySelector('[data-sound-label]')
+        const pageProgress = document.querySelector('[data-pages-progress]')
+        const testimonyProgress = document.querySelector('[data-testimony-progress]')
+        const sourceTemplates = [...document.querySelectorAll('[data-testimony-source]')]
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+        let soundEnabled = true
+        try { soundEnabled = window.localStorage.getItem('ebenezer.sound') !== 'false' } catch {}
+        const updateSoundButton = () => {
+          soundToggle.setAttribute('aria-pressed', String(soundEnabled))
+          soundLabel.textContent = soundEnabled ? 'Son activé' : 'Son coupé'
+        }
+        sound.volume = 0.3
+        updateSoundButton()
+        soundToggle.addEventListener('click', () => {
+          soundEnabled = !soundEnabled
+          try { window.localStorage.setItem('ebenezer.sound', String(soundEnabled)) } catch {}
+          updateSoundButton()
+        })
+        const playTurnSound = () => {
+          if (!soundEnabled) return
+          try {
+            sound.currentTime = 0
+            const playback = sound.play()
+            if (playback && typeof playback.catch === 'function') playback.catch(() => {})
+          } catch {}
+        }
+
+        const makePage = (className, header, text) => {
+          const page = document.createElement('article')
+          page.className = `book-page ${className || ''}`
+          if (header) {
+            const runningHeader = document.createElement('p')
+            runningHeader.className = 'book-running-header'
+            runningHeader.textContent = header
+            page.append(runningHeader)
+          }
+          if (text !== undefined) {
+            const copy = document.createElement('p')
+            copy.className = 'book-page-copy'
+            copy.textContent = text
+            page.append(copy)
+          }
+          return page
+        }
+        const makeSpread = (left, right, kind, testimonyIndex = -1, chunkIndex = 0) => ({ left, right, kind, testimonyIndex, chunkIndex })
+        const titleLeft = () => makePage('book-page--endpaper', '', '')
+        const titleRight = () => {
+          const page = makePage('book-page--title')
+          const name = document.createElement('p')
+          name.className = 'book-title-name'
+          name.textContent = 'Ébé nézer'
+          const title = document.createElement('h2')
+          title.textContent = 'Les lumières de l’année'
+          const verse = document.createElement('p')
+          verse.className = 'book-title-verse'
+          verse.textContent = '« Jusqu’ici l’Éternel nous a secourus. »'
+          page.append(name, title, verse)
+          return page
+        }
+        const lanternMark = () => {
+          const mark = document.createElement('span')
+          mark.className = 'book-lantern-mark'
+          mark.setAttribute('aria-hidden', 'true')
+          mark.textContent = '●'
+          return mark
+        }
+        const makeOpeningPage = (day, author, position, total) => {
+          const page = makePage('book-page--opening')
+          const date = document.createElement('span')
+          date.className = 'book-date'
+          date.textContent = String(day).padStart(2, '0')
+          const name = document.createElement('h2')
+          name.className = 'book-author'
+          name.textContent = author
+          const count = document.createElement('p')
+          count.className = 'book-testimony-position'
+          count.textContent = `Témoignage ${position} sur ${total}`
+          page.append(date, name, count, lanternMark())
+          return page
+        }
+        const makeConclusion = () => {
+          const left = makePage('book-page--endpaper', '', '')
+          const right = makePage('book-page--conclusion')
+          const lights = document.createElement('div')
+          lights.className = 'book-closing-lights'
+          for (let index = 0; index < 5; index++) lights.append(lanternMark())
+          const heading = document.createElement('h2')
+          heading.textContent = 'Des histoires différentes, un même Dieu fidèle.'
+          const verse = document.createElement('p')
+          verse.className = 'book-title-verse'
+          verse.textContent = '« Jusqu’ici l’Éternel nous a secourus. »'
+          const back = document.createElement('a')
+          back.href = '/#calendrier'
+          back.textContent = 'Revenir au calendrier'
+          right.append(lights, heading, verse, back)
+          return makeSpread(left, right, 'conclusion')
+        }
+
+        let spreads = []
+        let currentSpread = 0
+        let currentMobileSide = 1
+        let isTurning = false
+        let isMobile = window.matchMedia('(max-width: 899px)').matches
+        const measure = document.querySelector('[data-copy-measure]')
+        const splitIntoPages = (rawText) => {
+          const paragraphs = rawText.replace(/\r/g, '').split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+          const pages = []
+          let current = []
+          const fits = (candidate) => {
+            measure.textContent = candidate.join('\n\n')
+            return measure.scrollHeight <= measure.clientHeight + 1
+          }
+          const pushCurrent = () => { if (current.length) pages.push(current.join('\n\n')); current = [] }
+          for (const paragraph of paragraphs) {
+            const candidate = [...current, paragraph]
+            if (fits(candidate)) { current = candidate; continue }
+            if (current.length) pushCurrent()
+            if (fits([paragraph])) { current = [paragraph]; continue }
+            const words = paragraph.split(/(\s+)/).filter(Boolean)
+            let fragment = ''
+            for (const word of words) {
+              const trial = fragment + word
+              if (fragment && !fits([trial])) {
+                current = [fragment.trimEnd()]
+                pushCurrent()
+                fragment = word.trimStart()
+              } else fragment = trial
+            }
+            if (fragment.trim()) current = [fragment.trim()]
+          }
+          pushCurrent()
+          return pages.length ? pages : ['']
+        }
+        const buildSpreads = (passage = null) => {
+          const nextSpreads = [makeSpread(titleLeft(), titleRight(), 'title')]
+          let testimonyPageTotal = 0
+          let passageTarget = null
+          sourceTemplates.forEach((template, testimonyIndex) => {
+            const day = template.dataset.day
+            const author = template.dataset.author
+            const position = template.dataset.position
+            const content = template.content.querySelector('[data-source-content]').textContent
+            const chunks = splitIntoPages(content)
+            testimonyPageTotal += 2 * Math.ceil((chunks.length + 1) / 2)
+            const opening = makeSpread(
+              makeOpeningPage(day, author, position, sourceTemplates.length),
+              makePage('book-page--text', `Le ${day}, ${author}`, chunks[0]),
+              'testimony', testimonyIndex, 0
+            )
+            nextSpreads.push(opening)
+            for (let chunkIndex = 1; chunkIndex < chunks.length; chunkIndex += 2) {
+              const leftText = makePage('book-page--text', `Le ${day}, ${author} · suite`, chunks[chunkIndex])
+              const rightText = chunks[chunkIndex + 1]
+                ? makePage('book-page--text', `Le ${day}, ${author} · suite`, chunks[chunkIndex + 1])
+                : makePage('book-page--blank', '', '')
+              if (!chunks[chunkIndex + 1]) rightText.classList.add('book-page--blank-dot')
+              nextSpreads.push(makeSpread(leftText, rightText, 'testimony', testimonyIndex, chunkIndex))
+            }
+          })
+          nextSpreads.push(makeConclusion())
+          if (passage) {
+            const target = nextSpreads.findIndex((spread) => spread.testimonyIndex === passage.testimonyIndex && spread.chunkIndex === passage.chunkIndex)
+            currentSpread = target >= 0 ? target : Math.min(currentSpread, nextSpreads.length - 1)
+          } else currentSpread = Math.min(currentSpread, nextSpreads.length - 1)
+          spreads = nextSpreads
+          return testimonyPageTotal
+        }
+        let testimonyPageTotal = 0
+        const renderSide = (slot, page) => {
+          slot.replaceChildren(...[...page.childNodes].map((node) => node.cloneNode(true)))
+          slot.className = `book-page ${[...page.classList].filter((name) => name.startsWith('book-page--')).join(' ')}`
+        }
+        const updateProgress = () => {
+          const current = spreads[currentSpread]
+          const testimonySpreadsBefore = spreads.slice(0, currentSpread).filter((spread) => spread.kind === 'testimony').length
+          const testimonyPagesBefore = spreads.slice(0, currentSpread).filter((spread) => spread.kind === 'testimony').length * 2
+          const visible = current.kind === 'testimony'
+          pageProgress.hidden = !visible
+          testimonyProgress.hidden = !visible
+          if (visible) {
+            const firstPage = testimonyPagesBefore + 1
+            pageProgress.textContent = isMobile ? `Page ${firstPage + currentMobileSide} sur ${testimonyPageTotal}` : `Pages ${firstPage}–${firstPage + 1} sur ${testimonyPageTotal}`
+            testimonyProgress.textContent = `Témoignage ${current.testimonyIndex + 1} sur ${sourceTemplates.length}`
+          }
+          document.querySelector('[data-previous]').disabled = currentSpread === 0 && (!isMobile || currentMobileSide === 0)
+          document.querySelector('[data-next]').disabled = currentSpread === spreads.length - 1 && (!isMobile || currentMobileSide === 1)
+        }
+        const paintSpread = () => {
+          const spread = spreads[currentSpread]
+          renderSide(leftPage, spread.left)
+          renderSide(rightPage, spread.right)
+          leftPage.hidden = isMobile && currentMobileSide === 1
+          rightPage.hidden = isMobile && currentMobileSide === 0
+          updateProgress()
+        }
+        const finishTurn = (nextSpread, nextSide) => {
+          currentSpread = nextSpread
+          currentMobileSide = nextSide
+          leaf.hidden = true
+          document.querySelector('[data-turn-shadow]').hidden = true
+          isTurning = false
+          paintSpread()
+        }
+        const turnPage = (direction) => {
+          if (isTurning) return
+          let nextSpread = currentSpread
+          let nextSide = currentMobileSide
+          if (isMobile) {
+            nextSide += direction
+            if (nextSide > 1) { nextSpread++; nextSide = 0 }
+            if (nextSide < 0) { nextSpread--; nextSide = 1 }
+          } else nextSpread += direction
+          if (nextSpread < 0 || nextSpread >= spreads.length) return
+          isTurning = true
+          playTurnSound()
+          const current = spreads[currentSpread]
+          const target = spreads[nextSpread]
+          const forward = direction > 0
+          const frontPage = isMobile
+            ? (currentMobileSide === 0 ? current.left : current.right)
+            : (forward ? current.right : current.left)
+          const backPage = isMobile
+            ? (nextSide === 0 ? target.left : target.right)
+            : (forward ? target.left : target.right)
+          renderSide(document.querySelector('[data-leaf-front]'), frontPage)
+          renderSide(document.querySelector('[data-leaf-back]'), backPage)
+          leaf.hidden = false
+          document.querySelector('[data-turn-shadow]').hidden = false
+          leaf.classList.remove('turn-forward', 'turn-backward', 'turn-mobile-forward', 'turn-mobile-backward')
+          void leaf.offsetWidth
+          const turnClass = isMobile ? (forward ? 'turn-mobile-forward' : 'turn-mobile-backward') : (forward ? 'turn-forward' : 'turn-backward')
+          leaf.classList.add(turnClass)
+          leaf.addEventListener('animationend', () => finishTurn(nextSpread, nextSide), { once: true })
+          window.setTimeout(() => { if (isTurning) finishTurn(nextSpread, nextSide) }, 820)
+        }
+        const previous = document.querySelector('[data-previous]')
+        const next = document.querySelector('[data-next]')
+        previous.addEventListener('click', () => turnPage(-1))
+        next.addEventListener('click', () => turnPage(1))
+        book.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          turnPage(event.key === 'ArrowRight' ? 1 : -1)
+        })
+        let touchStartX = null
+        book.addEventListener('touchstart', (event) => { touchStartX = event.changedTouches[0].clientX }, { passive: true })
+        book.addEventListener('touchend', (event) => {
+          if (touchStartX === null) return
+          const delta = event.changedTouches[0].clientX - touchStartX
+          if (Math.abs(delta) > 45) turnPage(delta < 0 ? 1 : -1)
+          touchStartX = null
+        }, { passive: true })
+        const repaginate = () => {
+          const spread = spreads[currentSpread]
+          const passage = spread?.kind === 'testimony' ? { testimonyIndex: spread.testimonyIndex, chunkIndex: spread.chunkIndex } : null
+          const visiblePage = rightPage.hidden ? leftPage : rightPage
+          const pageStyle = window.getComputedStyle(visiblePage)
+          const paddingX = Number.parseFloat(pageStyle.paddingLeft) + Number.parseFloat(pageStyle.paddingRight)
+          const paddingY = Number.parseFloat(pageStyle.paddingTop) + Number.parseFloat(pageStyle.paddingBottom)
+          measure.style.width = `${Math.max(100, visiblePage.clientWidth - paddingX)}px`
+          measure.style.height = `${Math.max(100, visiblePage.clientHeight - paddingY - 42)}px`
+          testimonyPageTotal = buildSpreads(passage)
+          const nextMobileState = window.matchMedia('(max-width: 899px)').matches
+          if (nextMobileState !== isMobile) currentMobileSide = nextMobileState ? 1 : 0
+          isMobile = nextMobileState
+          paintSpread()
+        }
+        const startBook = () => {
+          const visiblePage = rightPage.hidden ? leftPage : rightPage
+          const pageStyle = window.getComputedStyle(visiblePage)
+          const paddingX = Number.parseFloat(pageStyle.paddingLeft) + Number.parseFloat(pageStyle.paddingRight)
+          const paddingY = Number.parseFloat(pageStyle.paddingTop) + Number.parseFloat(pageStyle.paddingBottom)
+          measure.style.width = `${Math.max(100, visiblePage.clientWidth - paddingX)}px`
+          measure.style.height = `${Math.max(100, visiblePage.clientHeight - paddingY - 42)}px`
+          testimonyPageTotal = buildSpreads()
+          paintSpread()
+        }
+        document.fonts.ready.then(startBook)
+        let resizeTimer
+        window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(repaginate, 120) })
+        window.addEventListener('orientationchange', repaginate)
+      </script>
+    @else
+      <p class="empty-retro">Les lumières ne sont pas encore allumées.</p>
+      <p class="empty-link"><a href="/#calendrier">Choisir une date au calendrier</a></p>
+    @end
+  </main>
+@end

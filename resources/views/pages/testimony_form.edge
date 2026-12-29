@@ -1,0 +1,45 @@
+@layouts.marketing()
+  <main class="form-page">
+    <aside class="form-side">
+      <a class="back-link" href="/#calendrier">← Retour au calendrier</a>
+      <div class="chosen-door" aria-hidden="true">{{ day }}</div>
+      <h1>Le {{ day }} est à vous</h1>
+      <p>Qu’avez-vous vu Dieu faire cette année ? Commencez par un moment précis.</p>
+    </aside>
+    <section>
+      <a class="back-link mobile-back" href="/#calendrier">← Retour au calendrier</a>
+      <div class="mobile-form-heading"><div class="chosen-door" aria-hidden="true">{{ day }}</div><h1>Le {{ day }} est à vous</h1></div>
+      @if(notice)
+        <p class="form-notice" role="alert">{{ notice }}</p>
+      @end
+      <div class="form-card">
+        <form method="POST" action="/temoignages" class="testimony-form">
+          {{ csrfField() }}
+          <input type="hidden" name="calendarDay" value="{{ day }}" />
+          <label for="authorName">Prénom ou pseudonyme</label>
+          <input id="authorName" name="authorName" type="text" maxlength="80" autocomplete="name" />
+          <label class="anonymous-option"><input id="anonymous" type="checkbox" name="anonymous" value="yes" /><span>Publier anonymement</span></label>
+          <h2><label for="content">Mon témoignage</label></h2>
+          <textarea id="content" name="content" maxlength="15000" required aria-describedby="character-count" placeholder="Cette année, je me souviens…"></textarea>
+          <div class="counter"><span id="character-count">0</span> / 15 000 caractères</div>
+          <label class="consent"><input type="checkbox" name="consent" value="yes" required /><span>J’accepte que mon témoignage soit publié publiquement.</span></label>
+          <button class="pill pill--garnet" type="submit">Publier mon témoignage</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script>
+    const testimony = document.querySelector('#content')
+    const count = document.querySelector('#character-count')
+    const author = document.querySelector('#authorName')
+    const anonymous = document.querySelector('#anonymous')
+    const updateCount = () => { count.textContent = testimony.value.length }
+    testimony?.addEventListener('input', updateCount)
+    anonymous?.addEventListener('change', () => {
+      author.required = !anonymous.checked
+      author.disabled = anonymous.checked
+      if (anonymous.checked) author.value = ''
+    })
+    author.required = true
+  </script>
+@end

@@ -23,7 +23,7 @@ export default class SessionController {
     const user = await User.verifyCredentials(email, password)
 
     await auth.use('web').login(user)
-    response.redirect().toRoute('dashboard')
+    return response.redirect().toPath('/')
   }
 
   /**
@@ -31,6 +31,6 @@ export default class SessionController {
    */
   async destroy({ auth, response }: HttpContext) {
     await auth.use('web').logout()
-    response.redirect().toRoute('session.create')
+    return response.redirect().toPath('/')
   }
 }

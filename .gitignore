@@ -11,7 +11,10 @@ tmp/*
 .env.development.local
 
 # Frontend assets compiled code
-public/assets
+public/assets/*
+!public/assets/
+!public/assets/book-paper.svg
+!public/assets/page-turn.wav
 
 # Build tools specific
 npm-debug.log

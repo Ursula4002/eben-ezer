@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html
-  lang="en-us"
+  lang="fr"
   data-theme="{{
     request.plainCookie('app_theme', {
       defaultValue: 'light',
@@ -11,29 +11,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AdonisJS — Starter Kit</title>
+    <title>ÉBÉNÉZER — Jusqu’ici, l’Éternel nous a secourus</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
   </head>
   <body>
-    <header class="header header--floating">
+    <header class="site-header">
       <div class="header__inner">
-        @!logo({ size: 28 })
-        <div class="header__right">
-          @!themeToggle()
-          @if(auth?.user)
-            @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
-              Dashboard
-            @end
-          @else
-            @link({ route: 'session.create', class: 'btn btn--ghost btn--sm' })
-              Sign in
-            @end
-            @link({ route: 'new_account.create', class: 'btn btn--primary btn--sm' })
-              Get started
-            @end
-          @end
-        </div>
+        <a class="brand" href="/" aria-label="ÉBÉNÉZER, accueil">ÉBÉNÉZER<span>·</span></a>
+        <nav class="site-nav" aria-label="Navigation principale">
+          <a href="/#calendrier">Le calendrier</a>
+          <a href="/retrospective">Rétrospective</a>
+        </nav>
       </div>
     </header>
     {{{ await $slots.main() }}}
