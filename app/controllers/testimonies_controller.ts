@@ -58,6 +58,8 @@ export default class TestimoniesController {
     const isProduction = app.inProduction
     if (isProduction) {
       const today = DateTime.now().setZone('Europe/Paris')
+      const openingDay = DateTime.fromISO('2027-01-01', { zone: 'Europe/Paris' })
+      if (today.toMillis() < openingDay.toMillis()) return view.render('pages/retrospective_waiting')
       if (today.month !== 1 || today.day !== 1) return response.notFound()
     }
     const testimonies = await Testimony.query().orderBy('calendar_day', 'asc')
